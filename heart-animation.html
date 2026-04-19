@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>❤️ 爱心动画 ❤️</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            overflow: hidden;
+        }
+        
+        .container {
+            text-align: center;
+        }
+        
+        canvas {
+            display: block;
+            margin: 0 auto;
+        }
+        
+        .text {
+            position: absolute;
+            bottom: 50px;
+            color: white;
+            font-size: 24px;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+            50% {
+                transform: scale(1.1);
+                opacity: 0.8;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <canvas id="heartCanvas"></canvas>
+        <div class="text">❤️ 爱你 ❤️</div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('heartCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        // 设置画布大小
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+        
+        // 爱心函数
+        function heart(t) {
+            const x = 16 * Math.pow(Math.sin(t), 3);
+            const y = 13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t);
+            return { x, y };
+        }
+        
+        // 粒子类
+        class Particle {
+            constructor() {
+                this.reset();
+            }
+            
+            reset() {
+                const t = Math.random() * Math.PI * 2;
+                const pos = heart(t);
+                const scale = Math.random() * 0.5 + 0.5;
+                this.x = pos.x * 15 * scale;
+                this.y = pos.y * 15 * scale;
+                this.size = Math.random() * 3 + 2;
+                this.speedX = (Math.random() - 0.5) * 2;
+                this.speedY = (Math.random() - 0.5) * 2;
+                this.life = Math.random() * 100 + 100;
+                this.maxLife = this.life;
+                this.color = `hsla(${Math.random() * 60 + 330}, 100%, 60%, 1)`;
+            }
+            
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+                this.life--;
+                this.size *= 0.99;
+                
+                if (this.life <= 0) {
+                    this.reset();
+                }
+            }
+            
+            draw() {
+                const alpha = this.life / this.maxLife;
+                ctx.beginPath();
+                ctx.arc(this.x + canvas.width / 2, this.y + canvas.height / 2, this.size, 0, Math.PI * 2);
+                ctx.fillStyle = this.color.replace('1)', `${alpha})`);
+                ctx.fill();
+            }
+        }
+        
+        // 创建粒子
+        const particles = [];
+        for (let i = 0; i < 300; i++) {
+            particles.push(new Particle());
+        }
+        
+        // 绘制爱心轮廓
+        function drawHeartOutline() {
+            ctx.beginPath();
+            ctx.strokeStyle = 'rgba(255, 105, 180, 0.3)';
+            ctx.lineWidth = 2;
+            
+            for (let t = 0; t <= Math.PI * 2; t += 0.01) {
+                const pos = heart(t);
+                const x = pos.x * 20 + canvas.width / 2;
+                const y = pos.y * 20 + canvas.height / 2;
+                
+                if (t === 0) {
+                    ctx.moveTo(x, y);
+                } else {
+                    ctx.lineTo(x, y);
+                }
+            }
+            
+            ctx.closePath();
+            ctx.stroke();
+        }
+        
+        // 动画循环
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // 绘制爱心轮廓
+            drawHeartOutline();
+            
+            // 更新和绘制粒子
+            particles.forEach(particle => {
+                particle.update();
+                particle.draw();
+            });
+            
+            requestAnimationFrame(animate);
+        }
+        
+        // 启动动画
+        animate();
+        
+        // 点击效果
+        canvas.addEventListener('click', (e) => {
+            for (let i = 0; i < 20; i++) {
+                const particle = new Particle();
+                particle.x = e.clientX - canvas.width / 2;
+                particle.y = e.clientY - canvas.height / 2;
+                particle.speedX = (Math.random() - 0.5) * 10;
+                particle.speedY = (Math.random() - 0.5) * 10;
+                particles.push(particle);
+            }
+            if (particles.length > 400) {
+                particles.splice(0, 20);
+            }
+        });
+    </script>
+</body>
+</html>
